@@ -1,0 +1,64 @@
+{
+  "schemaVersion": 1,
+  "id": "grand-hall-1",
+  "name": "Grand Hall 1",
+  "currency": "USD",
+  "hall": {
+    "length": 23,
+    "frontHalfWidth": 8.4,
+    "backHalfWidth": 11.2,
+    "frontCeilingHeight": 9.5,
+    "backCeilingHeight": 8.6,
+    "wallAisleWidth": 0.9
+  },
+  "screen": {
+    "width": 14,
+    "aspect": 2.39,
+    "bottomY": 1,
+    "curveRadius": 16
+  },
+  "seating": {
+    "firstRowDistance": 5.6,
+    "eyeHeight": 1.1,
+    "eyeForwardOffset": 0.08,
+    "maxHalfAngleDeg": 48,
+    "aisleAnglesDeg": [-25, 25],
+    "aisleWidth": 1.1,
+    "aisleClearance": 0.06
+  },
+  "rake": {
+    "targetC": 0.12,
+    "minC": 0.06,
+    "minRiser": 0.1,
+    "maxRiser": 0.42,
+    "riserQuantum": 0.01,
+    "maxRakeAngleDeg": 30,
+    "firstRowFloorY": 0,
+    "maxStepRise": 0.19
+  },
+  "tiers": [
+    { "id": "silver", "name": "Silver", "price": 12, "seatPitch": 0.56, "rowPitch": 1.05, "color": "#9fb0c8" },
+    { "id": "gold", "name": "Gold", "price": 16, "seatPitch": 0.62, "rowPitch": 1.1, "color": "#d9b44a" },
+    { "id": "recliner", "name": "Recliner", "price": 26, "seatPitch": 0.9, "rowPitch": 1.35, "color": "#b266ff" }
+  ],
+  "rowGroups": [
+    { "tierId": "silver", "rows": 4 },
+    { "tierId": "gold", "rows": 6 },
+    { "tierId": "recliner", "rows": 3 }
+  ],
+  "accessibleSeats": ["A1", "A2"],
+  "blockedSeats": [],
+  "scoring": {
+    "sizePlateauDeg": [34, 50],
+    "sizeSigmaDeg": 12,
+    "neckIdealDeg": 20,
+    "neckMaxDeg": 40,
+    "offStartDeg": 10,
+    "offEndDeg": 40,
+    "audioRefFraction": 0.67,
+    "audioSigma": 4,
+    "obsMinC": 0.06,
+    "obsIdealC": 0.12,
+    "weights": { "size": 0.3, "neck": 0.25, "off": 0.2, "obs": 0.15, "audio": 0.1 }
+  }
+}

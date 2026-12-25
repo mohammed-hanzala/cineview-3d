@@ -1,0 +1,31 @@
+{
+  "name": "cineview-3d",
+  "version": "0.1.0",
+  "private": true,
+  "description": "CineView 3D - interactive 3D movie theatre seat booking and live trailer seat-POV platform",
+  "packageManager": "pnpm@10.10.0",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "turbo run dev --filter=@cineview/web",
+    "dev:all": "turbo run dev",
+    "build": "turbo run build",
+    "test": "turbo run test",
+    "typecheck": "turbo run typecheck",
+    "db:dev": "pnpm --filter @cineview/api db:dev",
+    "db:seed": "pnpm --filter @cineview/api db:seed",
+    "api": "pnpm --filter @cineview/api dev",
+    "trailer": "node scripts/transcode-trailer.mjs"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "esbuild"
+    ]
+  },
+  "devDependencies": {
+    "turbo": "^2.11.17",
+    "typescript": "^7.1.2",
+    "vitest": "^3.2.7"
+  }
+}

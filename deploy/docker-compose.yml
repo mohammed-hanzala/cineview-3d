@@ -1,0 +1,52 @@
+# UNTESTED: written without access to Docker. `docker compose -f deploy/docker-compose.yml --env-file deploy/.env up --build`
+# Copy deploy/.env.example to deploy/.env and fill it in first. Nothing here is exposed beyond port 8080.
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: cineview
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in deploy/.env}
+      POSTGRES_DB: cineview
+    volumes:
+      - dbdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cineview"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.api
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgres://cineview:${POSTGRES_PASSWORD}@db:5432/cineview
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET (32+ random characters) in deploy/.env}
+      CORS_ORIGINS: ${PUBLIC_ORIGIN:?set PUBLIC_ORIGIN, e.g. https://tickets.example.com}
+      # The proxy in front is ours, so its forwarded address is the client's.
+      TRUST_PROXY: "true"
+      METRICS_TOKEN: ${METRICS_TOKEN:-}
+      # Remove this line once a real PaymentProvider is wired in. Until then the API refuses to start without it.
+      ALLOW_DEMO_PAYMENTS: ${ALLOW_DEMO_PAYMENTS:-false}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+    expose:
+      - "4000"
+
+  web:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.web
+    restart: unless-stopped
+    depends_on:
+      - api
+    ports:
+      - "8080:80"
+
+volumes:
+  dbdata:

@@ -1,0 +1,6 @@
+# Public pages are the catalogue and movie pages. Account, checkout and admin pages have nothing worth indexing.
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /bookings
+Disallow: /checkout/

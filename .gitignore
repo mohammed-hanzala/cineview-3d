@@ -1,0 +1,12 @@
+node_modules
+dist
+.turbo
+*.log
+.env
+.env.*
+!.env.example
+.DS_Store
+coverage
+apps/web/public/trailer.mp4
+.pgdata/
+apps/api/.pgdata/
