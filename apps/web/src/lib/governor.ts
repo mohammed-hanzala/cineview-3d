@@ -53,9 +53,17 @@ export function topRung(ladder: readonly Rung[], tier: QualityTier): number {
   return top;
 }
 
+/** Index of the cheapest rung that renders at least `minDpr` (or the best one the screen offers, if none does). */
+export function floorRung(ladder: readonly Rung[], minDpr: number): number {
+  const found = ladder.findIndex((rung) => rung.dpr >= minDpr - 1e-9);
+  return found === -1 ? Math.max(0, ladder.length - 1) : found;
+}
+
 export interface GovernorOptions {
   top: number;
   start?: number;
+  /** The governor never steps down past this rung (clamped to `top`). Lets phones trade frame rate for sharpness. */
+  floor?: number;
   now: number;
 }
 
@@ -81,6 +89,7 @@ export class QualityGovernor {
   /** The highest rung this session has shown it can sustain. Lowered when an increase is regretted. */
   ceiling: number;
   private readonly top: number;
+  private readonly floor: number;
   private readonly startedAt: number;
   private settleUntil = 0;
   private slowStreak = 0;
@@ -91,7 +100,8 @@ export class QualityGovernor {
   constructor(options: GovernorOptions) {
     this.top = options.top;
     this.ceiling = options.top;
-    this.level = Math.min(options.start ?? options.top, options.top);
+    this.floor = Math.min(Math.max(0, options.floor ?? 0), options.top);
+    this.level = Math.max(this.floor, Math.min(options.start ?? options.top, options.top));
     this.startedAt = options.now;
   }
 
@@ -102,7 +112,7 @@ export class QualityGovernor {
     if (fps < GOVERNOR.slowFps) {
       this.fastStreak = 0;
       this.slowStreak += 1;
-      if (this.slowStreak >= GOVERNOR.slowSamples && this.level > 0) {
+      if (this.slowStreak >= GOVERNOR.slowSamples && this.level > this.floor) {
         if (this.level === this.lastUpTo && now - this.lastUpAt <= GOVERNOR.regretMs) {
           this.ceiling = Math.min(this.ceiling, this.level - 1);
         }

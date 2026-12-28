@@ -1,4 +1,4 @@
-import { buildLadder, topRung, type QualityTier, type Rung } from "./governor";
+import { buildLadder, floorRung, topRung, type QualityTier, type Rung } from "./governor";
 
 export type QualitySetting = "auto" | QualityTier;
 export type ViewKind = "3d" | "2d";
@@ -81,10 +81,18 @@ export function prefersReducedMotion(): boolean {
 
 export const LADDER: Rung[] = buildLadder(typeof window === "undefined" ? 1 : window.devicePixelRatio || 1);
 
-/** The rung a setting starts on, and the highest it may reach. */
-export function plan(setting: QualitySetting): { top: number } {
+/**
+ * Touch screens are small and dense, so a drop below this looks soft the moment it happens. On them Auto keeps this
+ * resolution and accepts a lower frame rate instead; "Low" in the quality menu is still there for a phone that struggles.
+ */
+const TOUCH_MIN_DPR = 1.5;
+
+/** The rung a setting starts on, the highest it may reach, and the lowest Auto may step down to. */
+export function plan(setting: QualitySetting): { top: number; floor: number } {
   const tier: QualityTier = setting === "auto" ? detectTier() : setting;
-  return { top: topRung(LADDER, tier) };
+  const top = topRung(LADDER, tier);
+  const touch = typeof window !== "undefined" && (window.matchMedia?.("(pointer: coarse)").matches ?? false);
+  return { top, floor: touch ? Math.min(top, floorRung(LADDER, TOUCH_MIN_DPR)) : 0 };
 }
 
 export function loadView(): ViewKind {

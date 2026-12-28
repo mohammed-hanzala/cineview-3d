@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { GOVERNOR, QualityGovernor, buildLadder, topRung } from "./governor";
+import { GOVERNOR, QualityGovernor, buildLadder, floorRung, topRung } from "./governor";
 
 /** Feeds one sample per 2 s window. */
 function run(governor: QualityGovernor, fps: number, windows: number, from: number): number {
@@ -62,6 +62,31 @@ describe("QualityGovernor", () => {
     const governor = new QualityGovernor({ top: 3, now: 0 });
     run(governor, 5, 40, 0);
     expect(governor.level).toBe(0);
+  });
+
+  it("never steps down past its floor, however slow, so a phone stays sharp", () => {
+    const ladder = buildLadder(3);
+    const top = topRung(ladder, "medium");
+    const floor = floorRung(ladder, 1.5);
+    expect(ladder[floor]!.dpr).toBe(1.5);
+    const governor = new QualityGovernor({ top, floor, now: 0 });
+    run(governor, 5, 40, 0);
+    expect(governor.level).toBe(floor);
+    expect(ladder[governor.level]!.dpr).toBeGreaterThanOrEqual(1.5);
+  });
+
+  it("clamps the floor to the tier's top, so choosing Low is still respected", () => {
+    const ladder = buildLadder(3);
+    const top = topRung(ladder, "low");
+    const governor = new QualityGovernor({ top, floor: floorRung(ladder, 1.5), now: 0 });
+    expect(governor.level).toBe(top);
+    run(governor, 5, 40, 0);
+    expect(governor.level).toBe(top);
+  });
+
+  it("finds the best available rung when the screen cannot reach the minimum", () => {
+    const ladder = buildLadder(1);
+    expect(ladder[floorRung(ladder, 1.5)]!.dpr).toBe(1);
   });
 
   it("leaves a middling frame rate alone, such as a display that is capped near 43 fps", () => {

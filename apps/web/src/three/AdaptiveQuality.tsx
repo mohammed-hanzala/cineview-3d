@@ -19,10 +19,9 @@ export function AdaptiveQuality() {
   const windowStart = useRef(0);
 
   useEffect(() => {
+    const { top, floor } = plan("auto");
     governor.current =
-      setting === "auto"
-        ? new QualityGovernor({ top: plan("auto").top, start: useHall.getState().qualityLevel, now: performance.now() })
-        : null;
+      setting === "auto" ? new QualityGovernor({ top, floor, start: useHall.getState().qualityLevel, now: performance.now() }) : null;
     frames.current = 0;
     windowStart.current = performance.now();
   }, [setting]);
