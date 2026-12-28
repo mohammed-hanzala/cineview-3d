@@ -104,6 +104,8 @@ function overviewPosition(az: number, polar: number, dist: number, out: Vector3)
 /** Seat points the default overview must keep fully on screen: the near edge of every seat. */
 const HALL_POINTS = layout.seats.map((seat) => new Vector3(seat.position.x, seat.position.y, seat.position.z + 0.6));
 const FIT_MARGIN = { x: 0.04, bottom: 0.06 };
+/** Extra side breathing room on portrait screens, up to this much at the narrowest; landscape is untouched. */
+const PORTRAIT_MARGIN_X = 0.09;
 const fitCamera = new FitCamera();
 const fitPoint = new Vector3();
 
@@ -117,6 +119,8 @@ function fitOverviewDistance(aspect: number, az: number, polar: number): number 
   fitCamera.near = 0.1;
   fitCamera.far = 200;
   fitCamera.updateProjectionMatrix();
+  // aspect >= 1 gives 0, so desktop and landscape framing are exactly as before.
+  const marginX = FIT_MARGIN.x + Math.min(PORTRAIT_MARGIN_X, Math.max(0, 1 - aspect) * 0.2);
 
   const fits = (dist: number): boolean => {
     overviewPosition(az, polar, dist, fitCamera.position);
@@ -126,7 +130,7 @@ function fitOverviewDistance(aspect: number, az: number, polar: number): number 
       fitPoint.copy(point).applyMatrix4(fitCamera.matrixWorldInverse);
       if (fitPoint.z > -fitCamera.near) return false;
       fitPoint.applyMatrix4(fitCamera.projectionMatrix);
-      if (Math.abs(fitPoint.x) > 1 - FIT_MARGIN.x || fitPoint.y < -1 + FIT_MARGIN.bottom) return false;
+      if (Math.abs(fitPoint.x) > 1 - marginX || fitPoint.y < -1 + FIT_MARGIN.bottom) return false;
     }
     return true;
   };

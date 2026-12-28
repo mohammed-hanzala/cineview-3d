@@ -1,10 +1,36 @@
 # CineView 3D
 
-Interactive 3D movie-theatre seat picker with a live trailer seat-POV preview.
+**Pick the seat, not just the film.** An interactive 3D cinema hall where you choose any seat in real time and preview the screen from that exact seat, with a live trailer.
+
+### [Live demo: web-neon-three-43.vercel.app](https://web-neon-three-43.vercel.app)
+
+![CineView 3D demo: the hall overview, a flight to the best seat, looking around from the seat, switching seats and returning to the hall](docs/media/cineview-demo.webp)
+
+<sub>An 18 s recording of the running app: hall overview, fly to the best seat, look around, move between seats, back to the hall.</sub>
+
+You can browse and walk the hall without an account; create a free account to hold seats and run the checkout. Payments are a **demo provider that charges nothing**. If the API has been idle, the first load can be slow while it wakes up.
+
+**Built with** React 19, React Three Fiber / three.js, Fastify, Socket.IO, PostgreSQL (Drizzle) and TypeScript in a pnpm + Turborepo monorepo. Deployed as web on Vercel, API on Render, database on Supabase.
 
 Milestones: **M1** 3D hall and seat POV · **M2** Postgres, catalogue API and live seat states · **M3** real-time holds and checkout · **M4** experience tools (finder, compare, seat audio, lighting) · **M5** hardening, mobile and launch prep. All built; see *Status and limits* below for what is and is not verified.
 
 Docs: [runbook](docs/RUNBOOK.md) · [security review](docs/SECURITY.md).
+
+## How simultaneous bookings are handled
+
+When many people go for the same seat at once, the **database is the referee**: the API holds no seat state in memory and decides nothing from a stale read. Seven layers, from first click to last line of defence:
+
+1. **Hold first, book later.** Clicking a seat only shows its view. Pressing *Hold seats & checkout* takes an all-or-nothing hold (up to 8 seats, 5 minutes) that is set to exactly the requested set.
+2. **Row locks in a fixed order.** Each hold request runs in one transaction that locks the seat rows with `SELECT ... FOR UPDATE ORDER BY seat_id`. Competing requests queue instead of racing, and because everyone locks in the same order, overlapping multi-seat requests cannot deadlock. The loser reads the winner's committed state and gets `409 seats_unavailable` listing the seats that were just taken.
+3. **One clock.** Every expiry decision uses the database clock, never the API host's or the browser's. A lapsed hold counts as available at once; a 5 s sweeper tidies up and tells the holder.
+4. **Atomic checkout.** Locking the hold, charging, writing the booking and marking the seats booked happen in a single transaction. A decline or error rolls everything back and leaves the hold intact.
+5. **The schema says no, too.** A partial unique index on `booking_seats (showtime_id, seat_id) WHERE released_at IS NULL` makes a double booking impossible even if the code above had a bug, and check constraints require every held seat to have an expiry and every booked seat a booking.
+6. **Safe retries.** A checkout with an `Idempotency-Key` returns the same booking however many times it is sent. A per-key advisory lock (`pg_advisory_xact_lock`) makes even a retry that overlaps its original wait for it, so the card is charged once.
+7. **Everyone sees it live.** Every change is pushed over Socket.IO to the showtime's room. The client joins the room first and then fetches the full snapshot, repeating both after a reconnect, so no update falls in the gap. A 30 s poll is the fallback.
+
+**Evidence.** The API tests run against a real throwaway PostgreSQL, not mocks, including *exactly one of many simultaneous requests wins a seat*, *overlapping multi-seat requests resolve without deadlock or partial holds* ([holds.test.ts](apps/api/tests/holds.test.ts)) and *overlapping retries of one key are answered with the original booking and charged once* ([idempotency.test.ts](apps/api/tests/idempotency.test.ts)). The load test (`pnpm --filter @cineview/api load`) ran a 300-way race for one seat: one winner, no double bookings, and 300 of 300 connected clients received the live update.
+
+**Limits.** The API is a single node with Socket.IO rooms in memory. The database guarantees above hold with more nodes, but live updates would only reach clients on the same node until a shared adapter (for example Redis) is added.
 
 ## Layout
 
